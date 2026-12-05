@@ -1,9 +1,9 @@
-run_id=47508089409  fecha=2026-12-05T10:12:25Z
+run_id=47532705708  fecha=2026-12-05T14:50:32Z
 
 ===================== /tmp/fetch-apks.log =====================
 [INFO]  patches-meta.json no existe — descargando patches-list.json del repo de patches.
-[INFO]  Patches a usar: v2.5.0 (canal dev)
-[OK]    patches-meta.json descargado de https://raw.githubusercontent.com/MorpheApp/morphe-patches/v2.5.0/patches-list.json (647076 bytes)
+[INFO]  Patches a usar: v2.6.0-dev.1 (canal dev)
+[OK]    patches-meta.json descargado de https://raw.githubusercontent.com/MorpheApp/morphe-patches/v2.6.0-dev.1/patches-list.json (655682 bytes)
 [INFO]  Resolución de versión: se aceptan targets experimentales.
 [INFO]  YouTube        → 21.47.483  (com.google.android.youtube)
 [INFO]  YouTube Music  → 9.47.52 (com.google.android.apps.youtube.music)

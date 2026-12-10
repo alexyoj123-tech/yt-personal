@@ -1,26 +1,38 @@
-run_id=48477018042  fecha=2026-12-10T05:07:38Z
+run_id=48644097504  fecha=2026-12-10T20:49:01Z
 
 ===================== /tmp/fetch-apks.log =====================
 [INFO]  patches-meta.json no existe — descargando patches-list.json del repo de patches.
-[INFO]  Patches a usar: v2.6.0-dev.7 (canal dev)
-[OK]    patches-meta.json descargado de https://raw.githubusercontent.com/MorpheApp/morphe-patches/v2.6.0-dev.7/patches-list.json (677883 bytes)
+[INFO]  Patches a usar: v2.6.0-dev.9 (canal dev)
+[OK]    patches-meta.json descargado de https://raw.githubusercontent.com/MorpheApp/morphe-patches/v2.6.0-dev.9/patches-list.json (618755 bytes)
 [INFO]  Resolución de versión: se aceptan targets experimentales.
-[INFO]  YouTube        → 21.49.124  (com.google.android.youtube)
-[INFO]  YouTube Music  → 9.49.51 (com.google.android.apps.youtube.music)
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    a=[int(x) for x in sys.argv[1].split('.')]
+       ~~~^^^
+ValueError: invalid literal for int() with base 10: '127-SECONDARY'
+[WARN]  Version YT detectada (21.49.127-SECONDARY) < piso (21.39.522) — usando piso.
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    b=[int(x) for x in sys.argv[2].split('.')]
+       ~~~^^^
+ValueError: invalid literal for int() with base 10: '127-SECONDARY'
+[WARN]  YouTube: se va a construir 21.39.522 pero morphe ya soporta 21.49.127-SECONDARY — subí el piso.
+[INFO]  YouTube        → 21.39.522  (com.google.android.youtube)
+[INFO]  YouTube Music  → 9.49.53 (com.google.android.apps.youtube.music)
 
-═══ Descargando com.google.android.youtube@21.49.124 desde APKMirror (google-inc/youtube) ═══
-[apkmirror] version page → https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-124-release/
+═══ Descargando com.google.android.youtube@21.39.522 desde APKMirror (google-inc/youtube) ═══
+[apkmirror] version page → https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-39-522-release/
 [apkmirror] 403 en intento 1/5 — reintentando
-[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-124-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 1s (attempt 1/5)
+[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-39-522-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 1s (attempt 1/5)
 [apkmirror] 403 en intento 2/5 — reintentando
-[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-124-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 2s (attempt 2/5)
+[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-39-522-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 2s (attempt 2/5)
 [apkmirror] 403 en intento 3/5 — reintentando
-[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-124-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 4s (attempt 3/5)
+[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-39-522-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 4s (attempt 3/5)
 [apkmirror] 403 en intento 4/5 — reintentando
-[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-124-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 8s (attempt 4/5)
+[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-39-522-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 8s (attempt 4/5)
 [apkmirror] 403 en intento 5/5 — reintentando
-[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-124-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 16s (attempt 5/5)
-[apkmirror] unexpected error: RuntimeError("all retries exhausted for https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-124-release/: <HTTPError 403: 'Forbidden'>")
+[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-39-522-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 16s (attempt 5/5)
+[apkmirror] unexpected error: RuntimeError("all retries exhausted for https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-39-522-release/: <HTTPError 403: 'Forbidden'>")
 Traceback (most recent call last):
   File "/home/runner/work/yt-personal/yt-personal/project-a/scripts/apkmirror_download.py", line 444, in main
     download_version(app_org, app_slug, version, out_path)
@@ -29,8 +41,8 @@ Traceback (most recent call last):
     ver_html = fetch_text(ver_page_url)
   File "/home/runner/work/yt-personal/yt-personal/project-a/scripts/apkmirror_download.py", line 125, in fetch_text
     raise RuntimeError(f"all retries exhausted for {url}: {last_err!r}")
-RuntimeError: all retries exhausted for https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-124-release/: <HTTPError 403: 'Forbidden'>
-[ERR]   APKMirror scraper falló para com.google.android.youtube@21.49.124.
+RuntimeError: all retries exhausted for https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-39-522-release/: <HTTPError 403: 'Forbidden'>
+[ERR]   APKMirror scraper falló para com.google.android.youtube@21.39.522.
     Pasos de diagnóstico:
       1. Revisá el exit code arriba (2=version 404, 3=sin variantes,
          4=key missing, 5=download.php missing, 6=download inválido).

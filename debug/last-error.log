@@ -1,9 +1,9 @@
-run_id=48927034379  fecha=2026-12-12T03:47:47Z
+run_id=49013309136  fecha=2026-12-12T19:00:16Z
 
 ===================== /tmp/fetch-apks.log =====================
 [INFO]  patches-meta.json no existe — descargando patches-list.json del repo de patches.
-[INFO]  Patches a usar: v2.6.0-dev.10 (canal dev)
-[OK]    patches-meta.json descargado de https://raw.githubusercontent.com/MorpheApp/morphe-patches/v2.6.0-dev.10/patches-list.json (624899 bytes)
+[INFO]  Patches a usar: v2.6.0-dev.11 (canal dev)
+[OK]    patches-meta.json descargado de https://raw.githubusercontent.com/MorpheApp/morphe-patches/v2.6.0-dev.11/patches-list.json (629248 bytes)
 [INFO]  Resolución de versión: se aceptan targets experimentales.
 Traceback (most recent call last):
   File "<string>", line 3, in <module>

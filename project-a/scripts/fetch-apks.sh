@@ -142,13 +142,20 @@ YT_VERSION_FLOOR="21.39.522"  # morphe 1.45.0; 21.04.223 quedó bloqueada por Go
 YTM_VERSION_FLOOR="9.38.51"
 
 version_gte() {
-  # Retorna 0 (true) si $1 >= $2 comparando semver
-  python3 -c "
-import sys
-a=[int(x) for x in sys.argv[1].split('.')]
-b=[int(x) for x in sys.argv[2].split('.')]
-sys.exit(0 if a>=b else 1)
-" "$1" "$2"
+  # Retorna 0 (true) si $1 >= $2 comparando semver. Tolera sufijos como el
+  # "21.49.127-SECONDARY" que trae morphe 2.6.0-dev.11: de cada tramo solo
+  # cuenta la parte numerica. Antes int('127-SECONDARY') reventaba con un
+  # Traceback y dejaba el log lleno de ruido.
+  python3 - "$1" "$2" <<'PY'
+import re, sys
+def p(v):
+    out = []
+    for x in v.split('.'):
+        m = re.match(r'[0-9]+', x)
+        out.append(int(m.group()) if m else 0)
+    return out
+sys.exit(0 if p(sys.argv[1]) >= p(sys.argv[2]) else 1)
+PY
 }
 
 if [ -n "$YT_VERSION" ] && ! version_gte "$YT_VERSION" "$YT_VERSION_FLOOR"; then
@@ -197,10 +204,85 @@ done
 info "YouTube        → $YT_VERSION  ($YT_PKG)"
 info "YouTube Music  → $YTM_VERSION ($YTM_PKG)"
 
-# ── 4. Descarga via scraper APKMirror ────────────────────────────────
+# Versiones que se quieren construir. Si la descarga falla, el workflow las usa
+# para pedirle el APK base al PC de respaldo (.github/workflows/seed-apks-pc.yml).
+printf 'YT_VERSION=%s\nYTM_VERSION=%s\n' "$YT_VERSION" "$YTM_VERSION" > "$META_DIR/wanted-versions.env"
+
+# ── 4. Almacén de APKs base + descarga via scraper APKMirror ─────────
+# Orden para cada APK base:
+#   1) Almacén: artifact "base-apk-<paquete>-<version>" de este mismo repo. Lo
+#      guarda el build que logró bajar el APK, o el PC de respaldo (ver
+#      .github/workflows/seed-apks-pc.yml). Si está, no se toca APKMirror.
+#   2) APKMirror (scraper). Si funciona, el APK queda en BASE_NEW_DIR y un paso
+#      del workflow lo sube al almacén para los próximos builds.
+# Por qué: desde el 2026-12-03 APKMirror le da 403 a los servidores de GitHub.
+# Con esto hace falta UNA sola descarga buena por versión, no una por día.
+BASE_NEW_DIR="${BASE_NEW_DIR:-$PROJECT_A_DIR/build/base-new}"
+rm -rf "$BASE_NEW_DIR"; mkdir -p "$BASE_NEW_DIR"
+
+# APK válido = trae AndroidManifest.xml y classes*.dex (no un split de config).
+# Se usa <<< y no "echo | grep -q": con pipefail el grep -q cierra la tubería y
+# echo muere por SIGPIPE, dando un falso "inválido" en listados largos.
+apk_ok() {
+  local listing
+  listing="$(unzip -l "$1" 2>/dev/null)" || return 1
+  grep -q 'AndroidManifest\.xml' <<< "$listing" || return 1
+  grep -Eq 'classes[0-9]*\.dex' <<< "$listing"
+}
+
+# store_pull <paquete> <version> <destino>  → 0 si lo trajo del almacén
+store_pull() {
+  local pkg="$1" version="$2" dest="$3"
+  local name="base-apk-${pkg}-${version}" id="" tmp err f
+  if [ -z "${GITHUB_REPOSITORY:-}" ] || [ -z "${GH_TOKEN:-}" ] || ! command -v gh >/dev/null 2>&1; then
+    info "Almacén: falta gh / GITHUB_REPOSITORY / GH_TOKEN — se salta."
+    return 1
+  fi
+  err="$(mktemp)"
+  id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=${name}&per_page=10" \
+          --jq '[.artifacts[] | select(.expired == false)] | .[0].id // empty' 2>"$err")" || id=""
+  if [ -z "$id" ]; then
+    if [ -s "$err" ]; then
+      info "Almacén: no pude consultar los artifacts ($(head -c 200 "$err" | tr '\n' ' '))"
+    else
+      info "Almacén: no hay artifact vigente '$name'."
+    fi
+    rm -f "$err"; return 1
+  fi
+  rm -f "$err"
+  tmp="$(mktemp -d)"
+  if ! gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > "$tmp/a.zip" 2>/dev/null \
+     || ! unzip -q -o "$tmp/a.zip" -d "$tmp/x" 2>/dev/null; then
+    warn "Almacén: no pude bajar/abrir el artifact $id ('$name')."
+    rm -rf "$tmp"; return 1
+  fi
+  f="$(find "$tmp/x" -type f -name '*.apk' -print -quit)"
+  if [ -z "$f" ] || ! apk_ok "$f"; then
+    warn "Almacén: '$name' no trae un APK base válido — se ignora."
+    rm -rf "$tmp"; return 1
+  fi
+  mv -f "$f" "$dest"; rm -rf "$tmp"
+  return 0
+}
+
+# store_mark_new <paquete> <version> <apk> <nombre_salida>
+# Deja el APK recién bajado + su nombre de artifact para que el workflow lo suba.
+store_mark_new() {
+  local pkg="$1" version="$2" src="$3" out_name="$4"
+  cp -f "$src" "$BASE_NEW_DIR/$out_name" || return 0
+  printf 'base-apk-%s-%s\n' "$pkg" "$version" > "$BASE_NEW_DIR/${out_name%.apk}.name"
+}
+
 download_apk() {
   local pkg="$1" version="$2" out_name="$3" org="$4" slug="$5"
   local dest="$APKS_DIR/$out_name"
+
+  step "Buscando $pkg@$version en el almacén de APKs base"
+  if store_pull "$pkg" "$version" "$dest"; then
+    ok "Del almacén: $dest ($(du -h "$dest" | cut -f1)) — sin tocar APKMirror"
+    return 0
+  fi
+
   step "Descargando $pkg@$version desde APKMirror ($org/$slug)"
 
   if ! python3 "$PY_SCRAPER" "$org" "$slug" "$version" "$dest"; then
@@ -209,9 +291,12 @@ download_apk() {
       1. Revisá el exit code arriba (2=version 404, 3=sin variantes,
          4=key missing, 5=download.php missing, 6=download inválido).
       2. Si el HTML de APKMirror cambió, revisar docs/APKMIRROR-SCRAPER.md
-         §mantenimiento y actualizar los regex en apkmirror_download.py."
+         §mantenimiento y actualizar los regex en apkmirror_download.py.
+      3. Si es un 403: APKMirror bloquea a GitHub. El workflow le pide el APK
+         al PC de respaldo (seed-apks-pc.yml) y reintenta solo."
   fi
   ok "Descargado: $dest ($(du -h "$dest" | cut -f1))"
+  store_mark_new "$pkg" "$version" "$dest" "$out_name"
 }
 
 download_apk "$YT_PKG"  "$YT_VERSION"  "youtube.apk"       "$YT_APKM_ORG"  "$YT_APKM_SLUG"

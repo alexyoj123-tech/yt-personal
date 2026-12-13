@@ -19,7 +19,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write   # solo para dejar debug/seed-error.log si el PC falla
   actions: write
 
 concurrency:
@@ -34,6 +34,7 @@ jobs:
     env:
       YT_VERSION: ${{ inputs.youtube_version }}
       YTM_VERSION: ${{ inputs.ytmusic_version }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

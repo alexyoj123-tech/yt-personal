@@ -1,0 +1,54 @@
+name: probe · fuentes de APK (prueba temporal)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probar fuentes (peticiones normales, sin bajar el APK entero)
+        run: |
+          set +e
+          OUT=probe-sources.txt
+          {
+            echo "fecha=$(date -u +%FT%TZ)  run_id=$GITHUB_RUN_ID"
+            echo "IP saliente: $(curl -s --max-time 10 https://api.ipify.org)"
+            echo
+          } > "$OUT"
+
+          probe() {
+            local nombre="$1" url="$2"
+            for i in 1 2; do
+              R=$(curl -s -o /dev/null -D /tmp/h.txt --max-time 30 -L -r 0-1023 \
+                    -w '%{http_code} %{size_download}B' "$url")
+              SRV=$(grep -i '^server:' /tmp/h.txt | tail -1 | tr -d '\r')
+              CFM=$(grep -i '^cf-mitigated:' /tmp/h.txt | tail -1 | tr -d '\r')
+              echo "[$nombre] intento $i -> $R | ${SRV:-sin server} | ${CFM:-sin cf-mitigated}" >> "$OUT"
+              sleep 3
+            done
+          }
+
+          probe "apkmirror-home"    "https://www.apkmirror.com/"
+          probe "apkmirror-youtube" "https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-47-484-release/"
+          probe "apkpure-pagina"    "https://apkpure.com/youtube/com.google.android.youtube/versions"
+          probe "apkpure-descarga"  "https://d.apkpure.com/b/APK/com.google.android.youtube?version=latest"
+          probe "uptodown-pagina"   "https://youtube.en.uptodown.com/android/versions"
+          probe "uptodown-descarga" "https://youtube.en.uptodown.com/android/download"
+
+          cat "$OUT"
+          mkdir -p debug
+          cp "$OUT" debug/probe-sources.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add debug/probe-sources.txt
+          git commit -q -m "debug: probe de fuentes de APK (run $GITHUB_RUN_ID)"
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main
+          exit 0

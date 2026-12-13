@@ -6,9 +6,16 @@ on:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
+    inputs:
+      via_pc:
+        description: 'Uso interno: lo marca el respaldo del PC al relanzar el build (evita bucles). Dejalo en false.'
+        required: false
+        type: string
+        default: 'false'
 
 permissions:
   contents: write
+  actions: write   # leer el almacén de APKs base y lanzar el respaldo del PC
 
 concurrency:
   group: project-a-build

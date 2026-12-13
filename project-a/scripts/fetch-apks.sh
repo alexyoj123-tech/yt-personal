@@ -116,6 +116,7 @@ resolve_version_from_meta() {
      | select(.packageName == $pkg)
      | (.targets // [])
      | map(select($exp == "1" or .isExperimental == false) | .version)
+     | map(select(test("^[0-9]+([.][0-9]+)*$")))
      | select(length > 0)
     ] as $lists
     | if ($lists | length) == 0 then empty

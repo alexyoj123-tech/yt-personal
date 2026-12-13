@@ -44,6 +44,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # leer el almacén de APKs base y lanzar el respaldo del PC
 
 concurrency:
   group: project-a-manual

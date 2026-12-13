@@ -1,0 +1,86 @@
+name: respaldo · APK base desde el PC (self-hosted)
+# Lo dispara SOLO el build diario (project-a) cuando GitHub no puede bajar el
+# APK base de APKMirror (403). Corre en el PC de casa, cuya IP no esta
+# bloqueada: baja YouTube y YouTube Music, los sube al almacen de APKs base
+# (artifacts "base-apk-<paquete>-<version>") y relanza el build diario, que ya
+# los encuentra ahi. Si el PC esta apagado el job espera en cola (hasta 24 h)
+# y arranca cuando lo prendas.
+
+on:
+  workflow_dispatch:
+    inputs:
+      youtube_version:
+        description: 'Version de YouTube a bajar (ej. 21.47.484)'
+        required: true
+        type: string
+      ytmusic_version:
+        description: 'Version de YouTube Music a bajar (ej. 9.49.53)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: seed-apks-pc
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: Bajar APK base (PC)
+    runs-on: [self-hosted, apk-pc]
+    timeout-minutes: 90
+    env:
+      YT_VERSION: ${{ inputs.youtube_version }}
+      YTM_VERSION: ${{ inputs.ytmusic_version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: YouTube - bajar de APKMirror
+        id: yt
+        run: python project-a/scripts/seed_base_apks.py yt
+
+      - name: YouTube - guardar en el almacen
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.yt.outputs.artifact_name }}
+          path: ${{ steps.yt.outputs.apk_path }}
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: YouTube Music - bajar de APKMirror
+        id: ytm
+        run: python project-a/scripts/seed_base_apks.py ytm
+
+      - name: YouTube Music - guardar en el almacen
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.ytm.outputs.artifact_name }}
+          path: ${{ steps.ytm.outputs.apk_path }}
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Relanzar el build diario (ya con los APKs en el almacen)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'project-a-build.yml',
+              ref: 'main',
+              inputs: { via_pc: 'true' },
+            });
+
+      - name: Limpiar
+        if: always()
+        run: python -c "import shutil; shutil.rmtree('seed-out', ignore_errors=True)"

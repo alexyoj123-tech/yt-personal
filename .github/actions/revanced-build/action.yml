@@ -138,6 +138,7 @@ runs:
         echo "== gh ==";        gh --version | head -1
 
     - name: fetch-apks
+      id: fetch
       shell: bash
       env:
         YT_VERSION: ${{ inputs.youtube_version }}
@@ -151,6 +152,58 @@ runs:
       run: |
         set -o pipefail
         bash project-a/scripts/fetch-apks.sh 2>&1 | tee /tmp/fetch-apks.log
+
+    - name: Revisar si hay APKs base nuevos para el almacén
+      id: base
+      if: always()
+      shell: bash
+      run: |
+        d=project-a/build/base-new
+        yt=""; ytm=""
+        if [ -f "$d/youtube.apk" ] && [ -f "$d/youtube.name" ]; then yt="$(cat "$d/youtube.name")"; fi
+        if [ -f "$d/youtube-music.apk" ] && [ -f "$d/youtube-music.name" ]; then ytm="$(cat "$d/youtube-music.name")"; fi
+        echo "yt=$yt"   >> "$GITHUB_OUTPUT"
+        echo "ytm=$ytm" >> "$GITHUB_OUTPUT"
+        echo "Nuevos para el almacén -> YouTube: ${yt:-nada} | YT Music: ${ytm:-nada}"
+
+    - name: Guardar YouTube base en el almacén
+      if: always() && steps.base.outputs.yt != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.base.outputs.yt }}
+        path: project-a/build/base-new/youtube.apk
+        retention-days: 90
+        compression-level: 0
+        if-no-files-found: error
+
+    - name: Guardar YouTube Music base en el almacén
+      if: always() && steps.base.outputs.ytm != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.base.outputs.ytm }}
+        path: project-a/build/base-new/youtube-music.apk
+        retention-days: 90
+        compression-level: 0
+        if-no-files-found: error
+
+    - name: Pedir el APK base al PC de respaldo (si GitHub no pudo bajarlo)
+      # via_pc='true' lo pone el propio respaldo al relanzar el build: evita
+      # un bucle PC -> build -> PC si algo siguiera fallando.
+      if: failure() && steps.fetch.outcome == 'failure' && github.event.inputs.via_pc != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.gh_token }}
+      run: |
+        f=project-a/build/meta/wanted-versions.env
+        if [ ! -s "$f" ]; then
+          echo "No se resolvieron versiones: no hay nada que pedirle al PC."
+          exit 0
+        fi
+        . "$f"
+        echo "GitHub no pudo bajar el APK base. Pidiendo al PC: YouTube $YT_VERSION, YT Music $YTM_VERSION"
+        gh workflow run seed-apks-pc.yml -R "$GITHUB_REPOSITORY" \
+          -f youtube_version="$YT_VERSION" -f ytmusic_version="$YTM_VERSION" \
+          || echo "::warning::No se pudo lanzar el respaldo del PC (¿falta el permiso actions: write?)"
 
     - name: apply-patches
       shell: bash

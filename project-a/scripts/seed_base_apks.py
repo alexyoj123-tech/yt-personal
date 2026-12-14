@@ -12,8 +12,13 @@ Uso:   python seed_base_apks.py yt|ytm
 Deja el APK en seed-out/<paquete>-<version>.apk y escribe en $GITHUB_OUTPUT
 apk_path y artifact_name para el paso que lo sube al almacen.
 
-Si falla, deja el log en debug/seed-error.log del repo (por la API, sin git:
-el PC puede no tener git) para poder diagnosticar sin entrar al PC.
+Si falla deja el motivo por DOS vias, para poder diagnosticar sin entrar al PC:
+  - una anotacion de error del job (se lee por la API de GitHub), y
+  - debug/seed-error.log en el repo (por la API de contenidos, sin git).
+
+IMPORTANTE: este script NUNCA escribe a stderr. Windows PowerShell 5.1 con
+$ErrorActionPreference='Stop' corta el proceso en el primer byte que sale por
+stderr (NativeCommandError), antes de que pueda guardar el log.
 """
 import base64
 import json
@@ -22,6 +27,7 @@ import platform
 import re
 import subprocess
 import sys
+import traceback
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -32,6 +38,16 @@ APPS = {
     "ytm": ("com.google.android.apps.youtube.music", "google-inc", "youtube-music", "YTM_VERSION"),
 }
 VERSION_RE = re.compile(r"^[0-9]+(\.[0-9]+)*$")
+
+
+def say(msg=""):
+    print(msg, flush=True)
+
+
+def annotate_error(title, text):
+    """Anotacion de error del job (un solo renglon con los saltos escapados)."""
+    msg = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    say(f"::error title={title}::{msg}")
 
 
 def push_debug_log(text):
@@ -52,10 +68,10 @@ def push_debug_log(text):
             sha = json.load(r).get("sha")
     except urllib.error.HTTPError as e:
         if e.code != 404:
-            print(f"No pude leer debug/seed-error.log ({e.code}).", file=sys.stderr)
+            say(f"No pude leer debug/seed-error.log ({e.code}).")
             return
     except Exception as e:  # noqa: BLE001
-        print(f"No pude leer debug/seed-error.log ({e!r}).", file=sys.stderr)
+        say(f"No pude leer debug/seed-error.log ({e!r}).")
         return
     body = {
         "message": "debug: log del respaldo PC fallido",
@@ -67,19 +83,30 @@ def push_debug_log(text):
     req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=hdr, method="PUT")
     try:
         urllib.request.urlopen(req, timeout=60).close()
-        print("Log guardado en debug/seed-error.log del repo.")
+        say("Log guardado en debug/seed-error.log del repo.")
     except Exception as e:  # noqa: BLE001
-        print(f"No pude guardar el log en el repo: {e!r}", file=sys.stderr)
+        say(f"No pude guardar el log en el repo: {e!r}")
 
 
-def main(argv):
+def report_failure(resumen, lines):
+    header = (
+        f"run_id={os.environ.get('GITHUB_RUN_ID', '?')}  "
+        f"fecha={datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}\n"
+        f"{resumen}\n"
+        f"so={platform.system()} {platform.release()} python={platform.python_version()}\n\n"
+    )
+    annotate_error("Respaldo PC fallo", header + "".join(lines[-40:]))
+    push_debug_log(header + "".join(lines[-150:]))
+
+
+def _main(argv, lines):
     if len(argv) != 2 or argv[1] not in APPS:
-        print("uso: seed_base_apks.py yt|ytm", file=sys.stderr)
+        say("uso: seed_base_apks.py yt|ytm")
         return 2
     pkg, org, slug, env_name = APPS[argv[1]]
     version = os.environ.get(env_name, "").strip()
     if not VERSION_RE.match(version):
-        print(f"{env_name} invalida: {version!r}", file=sys.stderr)
+        say(f"{env_name} invalida: {version!r}")
         return 2
 
     out_dir = Path("seed-out")
@@ -87,36 +114,46 @@ def main(argv):
     out = out_dir / f"{pkg}-{version}.apk"
     scraper = Path(__file__).resolve().parent / "apkmirror_download.py"
 
-    print(f"Bajando {pkg}@{version} de APKMirror con la IP de este PC ...", flush=True)
+    say(f"Bajando {pkg}@{version} de APKMirror con la IP de este PC ...")
+    child_env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
     proc = subprocess.Popen(
         [sys.executable, str(scraper), org, slug, version, str(out)],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, encoding="utf-8", errors="replace",
+        text=True, encoding="utf-8", errors="replace", env=child_env,
     )
-    lines = []
     for line in proc.stdout:          # se muestra en vivo y se guarda para el log
         print(line, end="", flush=True)
         lines.append(line)
     rc = proc.wait()
 
     if rc != 0 or not out.is_file():
-        header = (
-            f"run_id={os.environ.get('GITHUB_RUN_ID', '?')}  "
-            f"fecha={datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}\n"
-            f"app={pkg} version={version} codigo={rc} "
-            f"so={platform.system()} {platform.release()} python={platform.python_version()}\n\n"
-        )
-        print(f"APKMirror tampoco respondio desde este PC (codigo {rc}).", file=sys.stderr)
-        push_debug_log(header + "".join(lines[-150:]))
+        say(f"APKMirror tampoco respondio desde este PC (codigo {rc}).")
+        report_failure(f"app={pkg} version={version} codigo={rc}", lines)
         return rc or 1
 
-    print(f"OK: {out} ({out.stat().st_size / 1048576:.1f} MB)", flush=True)
+    say(f"OK: {out} ({out.stat().st_size / 1048576:.1f} MB)")
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if gh_out:
         with open(gh_out, "a", encoding="utf-8") as f:
             f.write(f"apk_path={out.as_posix()}\n")
             f.write(f"artifact_name=base-apk-{pkg}-{version}\n")
     return 0
+
+
+def main(argv):
+    for s in (sys.stdout, sys.stderr):
+        try:
+            s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:  # noqa: BLE001
+            pass
+    lines = []
+    try:
+        return _main(argv, lines)
+    except Exception:  # noqa: BLE001
+        tb = traceback.format_exc()
+        say(tb)
+        report_failure("excepcion inesperada", lines + [tb])
+        return 1
 
 
 if __name__ == "__main__":

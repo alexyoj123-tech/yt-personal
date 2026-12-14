@@ -1,0 +1,88 @@
+name: subir APK bajado a mano (PC)
+# Deja el APK de APKMirror (variante "APK", no "BUNDLE") en C:\apk-manual con su
+# nombre original. Este job lo sube al almacen y relanza el build diario.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: apk-manual-pc
+  cancel-in-progress: false
+
+jobs:
+  subir:
+    runs-on: [self-hosted, apk-manual]
+    timeout-minutes: 30
+    steps:
+      - name: Buscar APKs en la carpeta
+        id: find
+        shell: powershell
+        run: |
+          $dir = 'C:\apk-manual'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $apps = @{ yt = 'com.google.android.youtube'; ytm = 'com.google.android.apps.youtube.music' }
+          foreach ($k in $apps.Keys) {
+            $pkg = $apps[$k]
+            $rx = '^' + [regex]::Escape($pkg) + '_(\d+(\.\d+)+)-.*\.apk$'
+            $f = Get-ChildItem $dir -File | Where-Object { $_.Name -match $rx } |
+                 Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if (-not $f) { continue }
+            $null = $f.Name -match $rx
+            $version = $Matches[1]
+            $zip = [IO.Compression.ZipFile]::OpenRead($f.FullName)
+            $ok = [bool]($zip.Entries | Where-Object { $_.FullName -eq 'classes.dex' })
+            $zip.Dispose()
+            if (-not $ok) { Write-Output "::warning::$($f.Name) no es un APK completo"; continue }
+            "${k}_path=$($f.FullName)" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+            "${k}_name=base-apk-$pkg-$version" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+
+      - name: Guardar YouTube
+        if: steps.find.outputs.yt_path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.find.outputs.yt_name }}
+          path: ${{ steps.find.outputs.yt_path }}
+          retention-days: 90
+          compression-level: 0
+
+      - name: Guardar YouTube Music
+        if: steps.find.outputs.ytm_path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.find.outputs.ytm_name }}
+          path: ${{ steps.find.outputs.ytm_path }}
+          retention-days: 90
+          compression-level: 0
+
+      - name: Apartar los ya subidos
+        if: steps.find.outputs.yt_path != '' || steps.find.outputs.ytm_path != ''
+        shell: powershell
+        env:
+          YT: ${{ steps.find.outputs.yt_path }}
+          YTM: ${{ steps.find.outputs.ytm_path }}
+        run: |
+          New-Item -ItemType Directory -Force -Path 'C:\apk-manual\subidos' | Out-Null
+          foreach ($p in @($env:YT, $env:YTM)) {
+            if ($p) { Move-Item -LiteralPath $p -Destination 'C:\apk-manual\subidos' -Force }
+          }
+
+      - name: Relanzar el build diario
+        if: steps.find.outputs.yt_path != '' || steps.find.outputs.ytm_path != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'project-a-build.yml',
+              ref: 'main',
+              inputs: { via_pc: 'true' },
+            });

@@ -1,0 +1,25 @@
+run_id=49419083820  fecha=2026-12-14T23:26:15Z
+app=com.google.android.youtube version=21.49.128 codigo=1
+so=Windows 10 python=3.12.10
+
+[apkmirror] version page → https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-128-release/
+[apkmirror] 403 en intento 1/5 — reintentando
+[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-128-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 1s (attempt 1/5)
+[apkmirror] 403 en intento 2/5 — reintentando
+[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-128-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 2s (attempt 2/5)
+[apkmirror] 403 en intento 3/5 — reintentando
+[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-128-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 4s (attempt 3/5)
+[apkmirror] 403 en intento 4/5 — reintentando
+[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-128-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 8s (attempt 4/5)
+[apkmirror] 403 en intento 5/5 — reintentando
+[apkmirror] GET https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-128-release/ failed (<HTTPError 403: 'Forbidden'>) — retry in 16s (attempt 5/5)
+[apkmirror] unexpected error: RuntimeError("all retries exhausted for https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-128-release/: <HTTPError 403: 'Forbidden'>")
+Traceback (most recent call last):
+  File "C:\actions-runner\_work\yt-personal\yt-personal\project-a\scripts\apkmirror_download.py", line 444, in main
+    download_version(app_org, app_slug, version, out_path)
+  File "C:\actions-runner\_work\yt-personal\yt-personal\project-a\scripts\apkmirror_download.py", line 275, in download_version
+    ver_html = fetch_text(ver_page_url)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\actions-runner\_work\yt-personal\yt-personal\project-a\scripts\apkmirror_download.py", line 125, in fetch_text
+    raise RuntimeError(f"all retries exhausted for {url}: {last_err!r}")
+RuntimeError: all retries exhausted for https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-49-128-release/: <HTTPError 403: 'Forbidden'>

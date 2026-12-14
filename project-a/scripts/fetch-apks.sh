@@ -132,6 +132,7 @@ resolve_version_from_meta() {
 
 YT_VERSION="${YT_VERSION:-}"
 YTM_VERSION="${YTM_VERSION:-}"
+PINNED=0; [ -n "$YT_VERSION$YTM_VERSION" ] && PINNED=1
 [ -z "$YT_VERSION"  ] && YT_VERSION="$(resolve_version_from_meta  "$YT_PKG"  || true)"
 [ -z "$YTM_VERSION" ] && YTM_VERSION="$(resolve_version_from_meta "$YTM_PKG" || true)"
 
@@ -273,9 +274,40 @@ store_mark_new() {
   printf 'base-apk-%s-%s\n' "$pkg" "$version" > "$BASE_NEW_DIR/${out_name%.apk}.name"
 }
 
+# Versiones que los patches actuales soportan para un paquete, de mayor a menor
+# (mismo criterio que resolve_version_from_meta).
+supported_versions() {
+  jq -r --arg pkg "$1" --arg exp "$ALLOW_EXPERIMENTAL" '
+    [.patches[]? | .compatiblePackages[]? | select(.packageName == $pkg)
+     | (.targets // [])
+     | map(select($exp == "1" or .isExperimental == false) | .version)
+     | map(select(test("^[0-9]+([.][0-9]+)*$")))
+     | select(length > 0)] as $lists
+    | if ($lists | length) == 0 then empty
+      else ($lists[0] as $first | reduce $lists[1:][] as $l ($first; . - (. - $l)))
+           | unique | sort_by(split(".") | map(tonumber)) | reverse | .[]
+      end' "$META_DIR/patches-meta.json" 2>/dev/null | tr -d '\r' || true
+}
+
+# reuse_stored <paquete> <version_pedida> <destino> <piso>
+# Trae del almacén la versión guardada más alta que los patches aún soporten.
+reuse_stored() {
+  local pkg="$1" wanted="$2" dest="$3" floor="$4" v
+  for v in $(supported_versions "$pkg"); do
+    [ "$v" = "$wanted" ] && continue
+    version_gte "$v" "$floor" || continue
+    if store_pull "$pkg" "$v" "$dest"; then
+      USED_VERSION="$v"
+      return 0
+    fi
+  done
+  return 1
+}
+
 download_apk() {
-  local pkg="$1" version="$2" out_name="$3" org="$4" slug="$5"
+  local pkg="$1" version="$2" out_name="$3" org="$4" slug="$5" floor="$6"
   local dest="$APKS_DIR/$out_name"
+  USED_VERSION="$version"
 
   step "Buscando $pkg@$version en el almacén de APKs base"
   if store_pull "$pkg" "$version" "$dest"; then
@@ -286,6 +318,12 @@ download_apk() {
   step "Descargando $pkg@$version desde APKMirror ($org/$slug)"
 
   if ! python3 "$PY_SCRAPER" "$org" "$slug" "$version" "$dest"; then
+    # Las versiones pedidas a mano (workflow_dispatch) no se sustituyen.
+    if [ "${PINNED:-0}" != "1" ] && reuse_stored "$pkg" "$version" "$dest" "$floor"; then
+      warn "$pkg: no se pudo bajar $version; se reusa $USED_VERSION del almacén (los patches aún la soportan)."
+      echo "$pkg: construido en $USED_VERSION, falta subir $version" >> "$META_DIR/version-lag.txt"
+      return 0
+    fi
     die "APKMirror scraper falló para $pkg@$version.
     Pasos de diagnóstico:
       1. Revisá el exit code arriba (2=version 404, 3=sin variantes,
@@ -299,8 +337,10 @@ download_apk() {
   store_mark_new "$pkg" "$version" "$dest" "$out_name"
 }
 
-download_apk "$YT_PKG"  "$YT_VERSION"  "youtube.apk"       "$YT_APKM_ORG"  "$YT_APKM_SLUG"
-download_apk "$YTM_PKG" "$YTM_VERSION" "youtube-music.apk" "$YTM_APKM_ORG" "$YTM_APKM_SLUG"
+download_apk "$YT_PKG"  "$YT_VERSION"  "youtube.apk"       "$YT_APKM_ORG"  "$YT_APKM_SLUG"  "$YT_VERSION_FLOOR"
+YT_VERSION="$USED_VERSION"
+download_apk "$YTM_PKG" "$YTM_VERSION" "youtube-music.apk" "$YTM_APKM_ORG" "$YTM_APKM_SLUG" "$YTM_VERSION_FLOOR"
+YTM_VERSION="$USED_VERSION"
 
 # ── Meta ─────────────────────────────────────────────────────────────
 cat > "$META_DIR/fetch.json" <<EOF

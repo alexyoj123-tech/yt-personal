@@ -1,4 +1,6 @@
 name: project-a · build diario (ReVanced)
+# El [tag] del titulo lo usa el vigilante (watch-morphe.sh) para no reintentar de más.
+run-name: "project-a · build diario (ReVanced) [${{ inputs.patches_tag }}]"
 # Cron diario 06:00 UTC. Corre el pipeline completo y publica Release si
 # hay cambios. Ver .github/actions/revanced-build/action.yml para el detalle.
 
@@ -7,6 +9,11 @@ on:
     - cron: '0 6 * * *'
   workflow_dispatch:
     inputs:
+      patches_tag:
+        description: 'Uso interno: parche de Morphe que motivó este build (lo pone el vigilante). Informativo.'
+        required: false
+        type: string
+        default: ''
       via_pc:
         description: 'Uso interno: lo marca el respaldo del PC al relanzar el build (evita bucles). Dejalo en false.'
         required: false

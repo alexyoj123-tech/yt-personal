@@ -1,0 +1,43 @@
+name: project-a · vigilante de parches Morphe
+# Cada ~10 min mira si Morphe publicó un parche más nuevo que el del último
+# release ytp-a-* y, si es así, lanza el build. Así Obtainium recibe cada dev en
+# minutos y no una vez al día. GitHub no garantiza la hora exacta de un cron:
+# en horas pico puede atrasarse. El build diario de las 06:00 UTC sigue igual
+# (es el que recoge SmartTube, MicroG, etc.).
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      solo_revisar:
+        description: 'true = solo informa lo que haría, sin lanzar el build'
+        required: false
+        type: string
+        default: 'false'
+
+permissions:
+  contents: read
+  actions: write   # lanzar el build
+
+concurrency:
+  group: watch-morphe
+  cancel-in-progress: false
+
+jobs:
+  vigilar:
+    name: ¿Parche nuevo de Morphe?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout (solo los scripts)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: project-a/scripts
+
+      - name: Comparar parches publicados vs construidos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MORPHE_CHANNEL: ${{ vars.MORPHE_CHANNEL || 'dev' }}
+          DRY_RUN: ${{ inputs.solo_revisar == 'true' && '1' || '' }}
+        run: bash project-a/scripts/watch-morphe.sh

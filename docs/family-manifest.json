@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
-  "tag": "ytp-f-family-2026-12-21",
-  "build_date": "2026-12-21",
-  "expires_date": "2027-03-21",
+  "tag": "ytp-f-family-2026-12-22",
+  "build_date": "2026-12-22",
+  "expires_date": "2027-03-22",
   "expires_days": 90,
-  "source_release": "ytp-a-2026.12.20-2",
+  "source_release": "ytp-a-2026.12.22-2",
   "apps": {
     "yt": {
-      "filename": "pSS5-Li6K-RqX8-scnn-LvrX-Pqc4-6GuV-FTbiR.apk",
-      "size_bytes": 238964600,
-      "sha256": "017837ccba1472cb9223c6fcb5b5b2c841337ac65c79dfa7f1228f65da97d741",
-      "url": "https://github.com/alexyoj123-tech/yt-personal/releases/download/ytp-f-family-2026-12-21/pSS5-Li6K-RqX8-scnn-LvrX-Pqc4-6GuV-FTbiR.apk"
+      "filename": "4CLU-biCp-s7N8-qUBg-UEEP-A4G4-Cjx5-YAuH3.apk",
+      "size_bytes": 238989350,
+      "sha256": "59f22e655d0b49e9ae5eaacf1c744e9b0b50a8801f6a3fc1a4debd48238ca8c9",
+      "url": "https://github.com/alexyoj123-tech/yt-personal/releases/download/ytp-f-family-2026-12-22/4CLU-biCp-s7N8-qUBg-UEEP-A4G4-Cjx5-YAuH3.apk"
     },
     "ytm": {
-      "filename": "SiCt-MtNu-THNt-YKbN-2WjM-9efa-72ut-Dvj5N.apk",
-      "size_bytes": 87995983,
-      "sha256": "e66efbacf312c068183d5911b3f2749227f16acd68d33145dcc925d8f55f07b2",
-      "url": "https://github.com/alexyoj123-tech/yt-personal/releases/download/ytp-f-family-2026-12-21/SiCt-MtNu-THNt-YKbN-2WjM-9efa-72ut-Dvj5N.apk"
+      "filename": "VWmS-nNLp-rgsV-qmGt-H94h-56Lt-6J5j-AxHZ5.apk",
+      "size_bytes": 89032475,
+      "sha256": "b602461a745ab031c77a53fd6311668ac1207aa7a3ef3f9b390e06c2b17305e2",
+      "url": "https://github.com/alexyoj123-tech/yt-personal/releases/download/ytp-f-family-2026-12-22/VWmS-nNLp-rgsV-qmGt-H94h-56Lt-6J5j-AxHZ5.apk"
     }
   }
 }

@@ -136,7 +136,7 @@ cat >> "$body_file" <<EOF
 
 - **YouTube:** $YT_VERSION · package \`app.morphe.android.youtube\`
 - **YT Music:** $YTM_VERSION · package \`app.morphe.android.apps.youtube.music\`
-- **MicroG-RE:** $GMS_VERSION · package \`app.revanced.android.gms\` (fork microG por Morphe, mantiene vendor ReVanced. OJO: el salto de 6.x a 7.x cambio la firma — hay que DESINSTALAR el MicroG viejo antes de instalar este, no entra como update. Bajar el nuevo ANTES de desinstalar: sin MicroG, YouTube y YT Music no arrancan.)
+- **MicroG-RE:** $GMS_VERSION · package \`app.morphe.android.gms\` (fork microG por Morphe, mantiene vendor ReVanced. OJO: el salto de 6.x a 7.x cambio la firma — hay que DESINSTALAR el MicroG viejo antes de instalar este, no entra como update. Bajar el nuevo ANTES de desinstalar: sin MicroG, YouTube y YT Music no arrancan.)
 - **SmartTube:** $SMARTTUBE_VERSION (Android TV) · package \`org.smarttube.stable\`
 - **Morphe CLI:** $CLI_VERSION · **patches:** $PATCHES_VERSION
 $LAG_NOTE

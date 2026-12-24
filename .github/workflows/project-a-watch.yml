@@ -122,11 +122,12 @@ jobs:
           }
           if [ "$CHANNEL" = "dev" ]; then
             check patches MorpheApp/morphe-patches newest
+            check gms     MorpheApp/MicroG-RE newest
           else
             check patches MorpheApp/morphe-patches
+            check gms     MorpheApp/MicroG-RE
           fi
           check cli     MorpheApp/morphe-cli
-          check gms     MorpheApp/MicroG-RE
           check st      yuliskov/SmartTube
 
           if [ -z "$CHANGED" ]; then

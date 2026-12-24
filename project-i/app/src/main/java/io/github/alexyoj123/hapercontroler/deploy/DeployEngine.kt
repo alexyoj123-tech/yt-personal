@@ -22,7 +22,7 @@ import java.io.File
  * restriccion de "apps desconocidas" que puso el operador.
  *
  * Reglas que respeta, en este orden:
- *  1. microG (`app.revanced.android.gms`) se instala SIEMPRE antes que
+ *  1. microG (`app.morphe.android.gms`) se instala SIEMPRE antes que
  *     cualquier build de YouTube o YouTube Music. Al reves, la app abre y
  *     falla en el login.
  *  2. Solo instala si el `versionCode` del APK descargado es mayor que el
@@ -40,7 +40,7 @@ class DeployEngine(
 ) {
 
     companion object {
-        const val MICROG_PACKAGE = "app.revanced.android.gms"
+        const val MICROG_PACKAGE = "app.morphe.android.gms"
 
         /** Prioridad de instalacion: mas bajo = antes. */
         private fun ordenDe(packageName: String): Int = when {

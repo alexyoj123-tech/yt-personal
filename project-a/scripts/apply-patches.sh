@@ -40,7 +40,7 @@ fi
 
 # Regex del asset MicroG-RE: 'microg-<ver>.apk'. Si el naming cambia,
 # override con env REVANCED_GMSCORE_REGEX.
-GMSCORE_REGEX="${REVANCED_GMSCORE_REGEX:-microg-[0-9.]+\\.apk$}"
+GMSCORE_REGEX="${REVANCED_GMSCORE_REGEX:-microg-[0-9.]+(-dev\\.[0-9]+)?\\.apk$}"
 
 step "Descargando morphe-cli ($CLI_REPO @ $CLI_TAG), patches ($PATCHES_REPO), MicroG-RE ($GMSCORE_REPO)"
 
@@ -52,7 +52,13 @@ CLI_JAR="$(ensure_tool "revanced-cli.jar"  "$CLI_REPO"     "(revanced-cli|morphe
 PATCHES_TAG="$(resolve_patches_tag)"
 info "Patches: $PATCHES_TAG (canal ${MORPHE_CHANNEL:-stable})"
 PATCHES_RVP="$(ensure_tool "revanced-patches.mpp" "$PATCHES_REPO" "patches-.*\.mpp$" "$PATCHES_TAG")"
-GMSCORE_APK="$(ensure_tool "gmscore.apk"  "$GMSCORE_REPO"          "$GMSCORE_REGEX")"
+# En canal dev se toma tambien pre-releases (app.morphe.android.gms desde 8.0.0-dev.1).
+if [ "${MORPHE_CHANNEL:-stable}" = "dev" ]; then
+  GMSCORE_TAG="$(gh_newest_tag "$GMSCORE_REPO")"
+else
+  GMSCORE_TAG="$(gh_latest_tag "$GMSCORE_REPO")"
+fi
+GMSCORE_APK="$(ensure_tool "gmscore.apk" "$GMSCORE_REPO" "$GMSCORE_REGEX" "$GMSCORE_TAG")"
 
 # Variante arm64-v8a del MicroG-RE: mismo build, ~42 MB en vez de ~107 MB
 # (el universal trae todas las arquitecturas). Se publica como asset EXTRA,
@@ -67,9 +73,9 @@ GMSCORE_APK="$(ensure_tool "gmscore.apk"  "$GMSCORE_REPO"          "$GMSCORE_REG
 #      die, que hace `exit`: eso termina la subshell de $( ) antes de que el
 #      `|| true` llegue a evaluarse, y set -e mata el script entero. Dentro de
 #      un `if`, set -e no aplica y la rama else funciona como corresponde.
-GMSCORE_ARM64_REGEX_DEFAULT='microg-[0-9.]+(-icon)?-arm64-v8a\.apk$'
+GMSCORE_ARM64_REGEX_DEFAULT='microg-[0-9.]+(-dev\.[0-9]+)?(-icon)?-arm64-v8a\.apk$'
 GMSCORE_ARM64_REGEX="${REVANCED_GMSCORE_ARM64_REGEX:-$GMSCORE_ARM64_REGEX_DEFAULT}"
-if GMSCORE_ARM64_APK="$(ensure_tool "gmscore-arm64.apk" "$GMSCORE_REPO" "$GMSCORE_ARM64_REGEX" 2>/dev/null)"; then
+if GMSCORE_ARM64_APK="$(ensure_tool "gmscore-arm64.apk" "$GMSCORE_REPO" "$GMSCORE_ARM64_REGEX" "$GMSCORE_TAG" 2>/dev/null)"; then
   :
 else
   GMSCORE_ARM64_APK=""
@@ -331,7 +337,7 @@ verify_package "$PATCHED_DIR/youtube-music-patched.apk" "$EXPECTED_YTM_PACKAGE" 
 # Para CLI usamos el tag pineado (no "latest" del repo).
 CLI_VER="${CLI_TAG}"
 PATCHES_VER="$PATCHES_TAG"
-GMS_VER="$(gh_latest_tag "$GMSCORE_REPO")"
+GMS_VER="$GMSCORE_TAG"
 SMARTTUBE_VER="$(gh_latest_tag "$SMARTTUBE_REPO")"
 
 cat > "$META_DIR/patch.json" <<EOF

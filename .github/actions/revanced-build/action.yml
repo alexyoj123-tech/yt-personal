@@ -51,7 +51,7 @@ inputs:
   revanced_gmscore_regex:
     description: 'Regex del asset GmsCore. Default matchea naming MicroG-RE (microg-<ver>.apk). Override si upstream cambia el naming.'
     required: false
-    default: 'microg-[0-9.]+\.apk$'
+    default: 'microg-[0-9.]+(-dev\.[0-9]+)?\.apk$'
   release_note_prefix:
     description: 'Texto opcional prefixado como nota al body del Release (ej. "Release corregida. La anterior tenía APKs sin parchear...").'
     required: false

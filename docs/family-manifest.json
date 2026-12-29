@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
-  "tag": "ytp-f-family-2026-12-28",
-  "build_date": "2026-12-28",
-  "expires_date": "2027-03-28",
+  "tag": "ytp-f-family-2026-12-29",
+  "build_date": "2026-12-29",
+  "expires_date": "2027-03-29",
   "expires_days": 90,
-  "source_release": "ytp-a-2026.12.27-3",
+  "source_release": "ytp-a-2026.12.29",
   "apps": {
     "yt": {
-      "filename": "bvc3-WGp2-b53C-sb4H-825H-N5ck-cZX3-6NL3d.apk",
-      "size_bytes": 240267302,
-      "sha256": "13ec187077b187e8e422b653564168a8952f74e57f29c2a326db9b6666a49048",
-      "url": "https://github.com/alexyoj123-tech/yt-personal/releases/download/ytp-f-family-2026-12-28/bvc3-WGp2-b53C-sb4H-825H-N5ck-cZX3-6NL3d.apk"
+      "filename": "XEVA-Tj3E-ZCw9-iak5-Fr79-UmuT-UyQj-qw65N.apk",
+      "size_bytes": 240489153,
+      "sha256": "4ba59f9aa33ca022dad0e3b19065f8ff450438e24440b22510ac1ac3ccfaa94a",
+      "url": "https://github.com/alexyoj123-tech/yt-personal/releases/download/ytp-f-family-2026-12-29/XEVA-Tj3E-ZCw9-iak5-Fr79-UmuT-UyQj-qw65N.apk"
     },
     "ytm": {
-      "filename": "Babb-ah2b-ETyQ-nmBC-zNQA-quNw-JpBm-a5tpN.apk",
-      "size_bytes": 89970833,
-      "sha256": "80df1542f73ee26a81f918b1cc46888598f1771010af1b0d822d3db3c707559e",
-      "url": "https://github.com/alexyoj123-tech/yt-personal/releases/download/ytp-f-family-2026-12-28/Babb-ah2b-ETyQ-nmBC-zNQA-quNw-JpBm-a5tpN.apk"
+      "filename": "v5Fv-SgPE-EeMD-qzkK-gpcs-2GPN-h4Zx-fjXjj.apk",
+      "size_bytes": 90380433,
+      "sha256": "af49b77e78b023e01b477a5bf71157a2c689696283f5ef75bc0b00e7008bc288",
+      "url": "https://github.com/alexyoj123-tech/yt-personal/releases/download/ytp-f-family-2026-12-29/v5Fv-SgPE-EeMD-qzkK-gpcs-2GPN-h4Zx-fjXjj.apk"
     }
   }
 }
